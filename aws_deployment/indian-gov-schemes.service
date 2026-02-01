@@ -4,11 +4,11 @@ After=network.target
 
 [Service]
 Type=simple
-User=ubuntu
-Group=ubuntu
-WorkingDirectory=/home/ubuntu/Indian_Gov_Schemes
-Environment="PATH=/home/ubuntu/Indian_Gov_Schemes/venv/bin"
-ExecStart=/home/ubuntu/Indian_Gov_Schemes/venv/bin/gunicorn -c gunicorn.py app:app
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/home/ec2-user/Indian_Gov_Schemes
+Environment="PATH=/usr/local/bin:/usr/bin:/home/ec2-user/.local/bin"
+ExecStart=gunicorn -c gunicorn.py app:app
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=5

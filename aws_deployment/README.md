@@ -16,7 +16,7 @@ This folder contains files to run the Flask app on **AWS EC2** using **Gunicorn*
 
 ## Prerequisites on EC2
 
-- **AMI:** Ubuntu 22.04 LTS (or similar)
+- **AMI:** Amazon Linux 2 / 2023 (default user: `ec2-user`) or Ubuntu 22.04 LTS
 - **Instance:** t3.small or larger (enough RAM for scikit-learn + model)
 - **Security group:** Inbound TCP **22** (SSH), **8000** (app) or **80** (if you put Nginx in front)
 
@@ -25,16 +25,25 @@ This folder contains files to run the Flask app on **AWS EC2** using **Gunicorn*
 ## 1. Launch EC2 and SSH
 
 ```bash
-ssh -i your-key.pem ubuntu@<EC2_PUBLIC_IP>
+ssh -i your-key.pem ec2-user@<EC2_PUBLIC_IP>
 ```
 
 ---
 
 ## 2. Install system dependencies
 
+**Amazon Linux 2 / 2023:**
+
+```bash
+sudo yum update -y
+sudo yum install -y python3 python3-pip
+```
+
+**Ubuntu:**
+
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-pip python3-venv
+sudo apt install -y python3 python3-pip
 ```
 
 ---
@@ -44,7 +53,7 @@ sudo apt install -y python3 python3-pip python3-venv
 **Option A — Git (recommended)**
 
 ```bash
-cd /home/ubuntu
+cd /home/ec2-user
 git clone <YOUR_REPO_URL> Indian_Gov_Schemes
 cd Indian_Gov_Schemes
 ```
@@ -54,25 +63,26 @@ cd Indian_Gov_Schemes
 From your machine:
 
 ```bash
-rsync -avz -e "ssh -i your-key.pem" --exclude venv --exclude __pycache__ --exclude .git ./ ubuntu@<EC2_IP>:/home/ubuntu/Indian_Gov_Schemes/
+rsync -avz -e "ssh -i your-key.pem" --exclude venv --exclude __pycache__ --exclude .git ./ ec2-user@<EC2_IP>:/home/ec2-user/Indian_Gov_Schemes/
 ```
 
 Then on EC2:
 
 ```bash
-cd /home/ubuntu/Indian_Gov_Schemes
+cd /home/ec2-user/Indian_Gov_Schemes
 ```
 
 ---
 
-## 4. Python virtual environment and dependencies
+## 4. Install Python dependencies
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install --upgrade pip
-pip install -r requirenments.txt
+cd /home/ec2-user/Indian_Gov_Schemes
+pip3 install --upgrade pip
+pip3 install -r requirenments.txt
 ```
+
+(Use `pip3 install --user -r requirenments.txt` if you prefer user install; then Gunicorn may be at `~/.local/bin/gunicorn` — update the service file `ExecStart` to use that path.)
 
 ---
 
@@ -81,12 +91,11 @@ pip install -r requirenments.txt
 You need `model_output/schemes_metadata.json` (and optionally `scheme_model.pkl`).
 
 ```bash
-source venv/bin/activate
 # Metadata only (no sklearn; lighter)
-python -m model_training.build_metadata_only
+python3 -m model_training.build_metadata_only
 
 # Or full model (requires enough RAM)
-# python -m model_training.run_training
+# python3 -m model_training.run_training
 ```
 
 ---
@@ -111,9 +120,10 @@ Save and exit.
 ## 7. Test Gunicorn manually
 
 ```bash
-source venv/bin/activate
 gunicorn -c gunicorn.py app:app
 ```
+
+(If `gunicorn` is not in PATH, use `python3 -m gunicorn -c gunicorn.py app:app` or the full path e.g. `/usr/local/bin/gunicorn` or `~/.local/bin/gunicorn`.)
 
 In another terminal (or from your browser): `http://<EC2_PUBLIC_IP>:8000`. Stop with `Ctrl+C` when done.
 
@@ -121,10 +131,10 @@ In another terminal (or from your browser): `http://<EC2_PUBLIC_IP>:8000`. Stop 
 
 ## 8. Install and enable the systemd service
 
-**Copy the service file** (adjust paths if your app is not under `/home/ubuntu/Indian_Gov_Schemes`):
+**Copy the service file** (adjust paths if your app is not under `/home/ec2-user/Indian_Gov_Schemes`):
 
 ```bash
-sudo cp /home/ubuntu/Indian_Gov_Schemes/aws_deployment/indian-gov-schemes.service /etc/systemd/system/
+sudo cp /home/ec2-user/Indian_Gov_Schemes/aws_deployment/indian-gov-schemes.service /etc/systemd/system/
 ```
 
 If your **user** or **path** is different, edit the service file:
@@ -135,8 +145,8 @@ sudo nano /etc/systemd/system/indian-gov-schemes.service
 
 Update:
 
-- `User=` and `Group=` (e.g. `ubuntu`)
-- `WorkingDirectory=` and `Environment="PATH=.../venv/bin"` and `ExecStart=.../venv/bin/gunicorn ...`
+- `User=` and `Group=` (e.g. `ec2-user`)
+- `WorkingDirectory=` and `ExecStart=` (path to `gunicorn`, e.g. `/usr/local/bin/gunicorn` or `~/.local/bin/gunicorn` if you used `pip3 install --user`)
 
 Then:
 
@@ -154,7 +164,7 @@ sudo systemctl status indian-gov-schemes
 After pulling new code or changing config:
 
 ```bash
-cd /home/ubuntu/Indian_Gov_Schemes
+cd /home/ec2-user/Indian_Gov_Schemes
 bash aws_deployment/deploy.sh
 ```
 
@@ -178,9 +188,14 @@ This installs dependencies, ensures metadata, copies the service file, and resta
 
 To serve on port 80 and optionally add HTTPS later:
 
+**Amazon Linux:** `sudo yum install -y nginx` — then create `/etc/nginx/conf.d/indian-gov-schemes.conf`  
+**Ubuntu:** `sudo apt install -y nginx` — then create `/etc/nginx/sites-available/indian-gov-schemes`
+
 ```bash
-sudo apt install -y nginx
-sudo nano /etc/nginx/sites-available/indian-gov-schemes
+# Amazon Linux:
+sudo nano /etc/nginx/conf.d/indian-gov-schemes.conf
+# Ubuntu:
+# sudo nano /etc/nginx/sites-available/indian-gov-schemes
 ```
 
 Add:
@@ -205,8 +220,10 @@ server {
 
 Enable and reload:
 
+**Amazon Linux:** config is in `/etc/nginx/conf.d/`; no symlink needed.  
+**Ubuntu:** `sudo ln -s /etc/nginx/sites-available/indian-gov-schemes /etc/nginx/sites-enabled/`
+
 ```bash
-sudo ln -s /etc/nginx/sites-available/indian-gov-schemes /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 ```
