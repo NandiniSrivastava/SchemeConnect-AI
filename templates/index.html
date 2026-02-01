@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Find Your Schemes — Indian Government Schemes{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>Find Schemes Applicable to You</h1>
+    <p>Enter your profile to get a list of applicable Central and State government schemes.</p>
+  </div>
+</section>
+
+<section class="form-section">
+  <div class="container layout-with-details">
+    <div class="form-panel">
+      <form id="predict-form" class="scheme-form">
+        <div class="form-row">
+          <label for="state">State / UT</label>
+          <select id="state" name="state">
+            <option value="">Central (All India)</option>
+            <option value="andhra-pradesh">Andhra Pradesh</option>
+            <option value="assam">Assam</option>
+            <option value="bihar">Bihar</option>
+            <option value="chandigarh">Chandigarh</option>
+            <option value="chhattisgarh">Chhattisgarh</option>
+            <option value="delhi">Delhi</option>
+            <option value="goa">Goa</option>
+            <option value="gujarat">Gujarat</option>
+            <option value="haryana">Haryana</option>
+            <option value="himachal-pradesh">Himachal Pradesh</option>
+            <option value="jammu-kashmir">Jammu & Kashmir</option>
+            <option value="jharkhand">Jharkhand</option>
+            <option value="karnataka">Karnataka</option>
+            <option value="kerala">Kerala</option>
+            <option value="madhya-pradesh">Madhya Pradesh</option>
+            <option value="maharashtra">Maharashtra</option>
+            <option value="manipur">Manipur</option>
+            <option value="meghalaya">Meghalaya</option>
+            <option value="mizoram">Mizoram</option>
+            <option value="odisha">Odisha</option>
+            <option value="punjab">Punjab</option>
+            <option value="rajasthan">Rajasthan</option>
+            <option value="tamilnadu">Tamil Nadu</option>
+            <option value="telangana">Telangana</option>
+            <option value="tripura">Tripura</option>
+            <option value="uttar-pradesh">Uttar Pradesh</option>
+            <option value="uttarakhand">Uttarakhand</option>
+            <option value="west-bengal">West Bengal</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="sex">Gender</label>
+          <select id="sex" name="sex">
+            <option value="any">Any</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="general">General</option>
+            <option value="farmer">Farmer / Agriculture</option>
+            <option value="women">Women</option>
+            <option value="student">Student / Education</option>
+            <option value="bpl">BPL / Low income</option>
+            <option value="sc_st">SC / ST / OBC</option>
+            <option value="senior_citizen">Senior Citizen</option>
+            <option value="unorganized">Unorganized worker</option>
+          </select>
+          <span id="category-hint" class="form-hint" style="display:none;">Category is set to Women for female users.</span>
+        </div>
+        <div class="form-row">
+          <label for="urban_rural">Area</label>
+          <select id="urban_rural" name="urban_rural">
+            <option value="both">Both</option>
+            <option value="urban">Urban</option>
+            <option value="rural">Rural</option>
+          </select>
+        </div>
+        <div class="form-row form-row-toggle">
+          <label class="toggle-label" for="include_central">
+            <span class="toggle-text">Include Central schemes</span>
+            <input type="checkbox" id="include_central" name="include_central" checked aria-describedby="include_central_hint">
+            <span class="toggle-slider" aria-hidden="true"></span>
+          </label>
+          <span id="include_central_hint" class="form-hint">When on, all-India (central) schemes are shown along with your state.</span>
+        </div>
+        <button type="submit" class="btn btn-primary">Find schemes</button>
+      </form>
+    </div>
+
+    <div class="results-panel">
+      <div id="results-list" class="results-list" aria-label="Applicable schemes">
+        <p class="placeholder-text">Submit the form to see applicable schemes.</p>
+      </div>
+      <div id="details-panel" class="details-panel fixed-scrollable" aria-label="Scheme details">
+        <div class="details-inner">
+          <h3>Scheme details</h3>
+          <p class="details-placeholder">Select a scheme to see details (from dataset + AI).</p>
+          <div id="details-content" class="details-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+  const form = document.getElementById('predict-form');
+  const resultsList = document.getElementById('results-list');
+  const detailsContent = document.getElementById('details-content');
+  const detailsPlaceholder = document.querySelector('.details-placeholder');
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'Finding…';
+    resultsList.innerHTML = '<p class="loading">Loading…</p>';
+    detailsContent.innerHTML = '';
+    if (detailsPlaceholder) detailsPlaceholder.hidden = false;
+
+    var categoryVal = form.category.value;
+    if (form.sex.value === 'female') categoryVal = 'women';
+    const payload = {
+      state: form.state.value,
+      sex: form.sex.value,
+      category: categoryVal,
+      urban_rural: form.urban_rural.value,
+      include_central: form.include_central.checked
+    };
+
+    try {
+      const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.error) {
+        resultsList.innerHTML = '<p class="error">' + data.error + '</p>';
+      } else {
+        renderResults(data.schemes || []);
+      }
+    } catch (err) {
+      resultsList.innerHTML = '<p class="error">Request failed. Try again.</p>';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Find schemes';
+  });
+
+  var currentSchemes = [];
+
+  function renderResults(schemes) {
+    currentSchemes = schemes || [];
+    if (!schemes.length) {
+      resultsList.innerHTML = '<p class="placeholder-text">No schemes found for this profile.</p>';
+      return;
+    }
+    resultsList.innerHTML = schemes.map(function(s, i) {
+      return '<article class="scheme-card" data-idx="' + i + '">' +
+        '<h4>' + escapeHtml(s.name) + '</h4>' +
+        '<span class="badge">' + escapeHtml(s.state || '') + '</span>' +
+        '</article>';
+    }).join('');
+
+    resultsList.querySelectorAll('.scheme-card').forEach(function(card) {
+      card.addEventListener('click', function() {
+        resultsList.querySelectorAll('.scheme-card').forEach(function(c) { c.classList.remove('active'); });
+        card.classList.add('active');
+        var idx = parseInt(card.getAttribute('data-idx'), 10);
+        var s = currentSchemes[idx];
+        if (s) loadDetails(s.name || '', s.text || '', s.link || '');
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s || '';
+    return div.innerHTML;
+  }
+  function escapeAttr(s) {
+    return escapeHtml(s || '').replace(/"/g, '&quot;');
+  }
+
+  function loadDetails(name, text, link) {
+    if (detailsPlaceholder) detailsPlaceholder.hidden = true;
+    detailsContent.innerHTML = '<p class="details-link-row details-link-loading">Generating link…</p><p class="loading">Loading details…</p>';
+    fetch('/api/scheme-details', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, text: text })
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var html = '';
+        var searchQuery = data.search_query && data.search_query.trim();
+        if (searchQuery) {
+          var googleUrl = 'https://www.google.com/search?q=' + encodeURIComponent(searchQuery);
+          html = '<p class="details-link-row"><a href="' + escapeAttr(googleUrl) + '" target="_blank" rel="noopener noreferrer" class="btn-link">Search on Google</a></p>';
+        } else {
+          html = '<p class="details-link-row details-link-loading">Link could not be generated.</p>';
+        }
+        if (link && link.trim()) {
+          html += '<p class="details-link-row details-link-secondary"><a href="' + escapeAttr(link) + '" target="_blank" rel="noopener noreferrer" class="btn-link-secondary">Official site</a></p>';
+        }
+        html += '<div class="details-markdown">' + (data.details || data.error || '').replace(/\n/g, '<br>') + '</div>';
+        detailsContent.innerHTML = html;
+      })
+      .catch(function() {
+        detailsContent.innerHTML = '<p class="error">Could not load details.</p>';
+      });
+  }
+  var sexSelect = form.sex;
+  var categorySelect = form.category;
+  var categoryHint = document.getElementById('category-hint');
+  var womenOption = categorySelect.querySelector('option[value="women"]');
+  function updateCategoryForGender() {
+    if (sexSelect.value === 'female') {
+      categorySelect.value = 'women';
+      categorySelect.disabled = true;
+      if (womenOption) womenOption.disabled = false;
+      if (categoryHint) categoryHint.style.display = 'block';
+    } else if (sexSelect.value === 'male') {
+      categorySelect.disabled = false;
+      if (womenOption) womenOption.disabled = true;
+      if (categorySelect.value === 'women') categorySelect.value = 'general';
+      if (categoryHint) categoryHint.style.display = 'none';
+    } else {
+      categorySelect.disabled = false;
+      if (womenOption) womenOption.disabled = false;
+      if (categoryHint) categoryHint.style.display = 'none';
+    }
+  }
+  sexSelect.addEventListener('change', updateCategoryForGender);
+  updateCategoryForGender();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}About — Indian Government Schemes Portal{% endblock %}
+{% block content %}
+<section class="hero hero-small">
+  <div class="container">
+    <h1>About This Portal</h1>
+    <p>Welfare Schemes Portal — A UPES Major Project</p>
+  </div>
+</section>
+
+<section class="content-section">
+  <div class="container narrow">
+    <div class="content-block">
+      <h2>Purpose</h2>
+      <p>This portal helps citizens discover <strong>Central and State government schemes</strong> of India that may be applicable to them. Users can enter their profile (state, category, gender, area) and get a ranked list of relevant schemes with summaries and links to official or reference sources.</p>
+    </div>
+
+    <div class="content-block">
+      <h2>UPES Major Project</h2>
+      <p>This application has been developed as a <strong>Major Project</strong> at <strong>UPES</strong> (University of Petroleum and Energy Studies). It demonstrates the use of data aggregation, machine learning–based matching, and AI-assisted summaries to make government scheme information more accessible to the public.</p>
+    </div>
+
+    <div class="content-block">
+      <h2>How It Works</h2>
+      <p>On <a href="/">Find Schemes</a>, you select your <strong>State/UT</strong>, <strong>Gender</strong>, <strong>Category</strong> (e.g. Farmer, Women, General), and <strong>Area</strong> (Urban/Rural). The system filters and ranks schemes from our dataset and from the <a href="/new-schemes">List of Schemes</a> (sourced from Wikipedia). Scheme details are enriched with AI-generated summaries. You can then use the provided links to search or visit official portals for application and eligibility.</p>
+    </div>
+
+    <div class="content-block disclaimer">
+      <h2>Disclaimer</h2>
+      <p>This is <strong>not</strong> the official Government of India website. It is an academic project that aggregates publicly available information about government schemes. For authoritative information, eligibility, and applications, please refer to official government portals (e.g. <a href="https://www.india.gov.in" target="_blank" rel="noopener">india.gov.in</a>, <a href="https://www.myscheme.gov.in" target="_blank" rel="noopener">myscheme.gov.in</a>) and respective ministry/state websites.</p>
+    </div>
+
+    <p class="back-link"><a href="/">← Back to Find Schemes</a></p>
+  </div>
+</section>
+{% endblock %}

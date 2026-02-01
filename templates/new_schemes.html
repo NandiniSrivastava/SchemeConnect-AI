@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}List of Government Schemes — Indian Government Schemes{% endblock %}
+{% block content %}
+<section class="hero hero-small">
+  <div class="container">
+    <h1>List of Government Schemes</h1>
+    <p>Indian central and centrally sponsored schemes from <a href="https://en.wikipedia.org/wiki/List_of_schemes_of_the_government_of_India" target="_blank" rel="noopener">Wikipedia</a>. CS = Central Sector, CSS = Centrally Sponsored Scheme.</p>
+  </div>
+</section>
+
+<section class="new-schemes-section">
+  <div class="container">
+    <div id="new-schemes-list" class="new-schemes-list">
+      <p class="loading">Loading…</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+  const list = document.getElementById('new-schemes-list');
+  fetch('/api/new-schemes')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      const articles = data.articles || [];
+      const debug = data.debug || {};
+      const steps = (debug.steps || []).join(' | ');
+      const errors = (debug.errors || []).join('; ');
+      if (!articles.length) {
+        let msg = '<p class="placeholder-text">No schemes available. Check your connection and try again.</p>';
+        if (steps || errors) {
+          msg += '<p class="debug-info"><strong>Debug:</strong> ' + (steps || '-') + '</p>';
+          if (errors) msg += '<p class="debug-info debug-errors">' + errors + '</p>';
+        }
+        list.innerHTML = msg;
+        return;
+      }
+      function esc(s) { return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      let html = articles.map(function(a) {
+        const link = (a.link || '').trim();
+        const title = esc(a.title || '').trim();
+        const summary = esc(a.summary || '').trim();
+        const year = (a.year || a.published || '').trim();
+        const sector = (a.sector || '').trim();
+        const ministry = (a.ministry || '').trim();
+        const type = (a.type || '').trim();
+        const meta = [type, year, sector, ministry].filter(Boolean).join(' • ');
+        const isExternal = link && link.indexOf('http') === 0;
+        const el = link ? '<a href="' + esc(link) + '"' + (isExternal ? ' target="_blank" rel="noopener"' : '') + ' class="new-scheme-item">' : '<div class="new-scheme-item">';
+        const close = link ? '</a>' : '</div>';
+        return el + '<h4>' + title + '</h4>' +
+          (meta ? '<p class="scheme-meta">' + esc(meta) + '</p>' : '') +
+          (summary ? '<p class="scheme-summary">' + summary + '</p>' : '') +
+          (link ? '<span class="scheme-link-label">' + (link.indexOf('wikipedia') !== -1 ? 'View on Wikipedia' : 'Official / more info') + ' →</span>' : '') +
+          close;
+      }).join('');
+      list.innerHTML = html;
+    })
+    .catch(function() {
+      list.innerHTML = '<p class="error">Could not load schemes.</p>';
+    });
+})();
+</script>
+{% endblock %}

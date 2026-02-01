@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}How It Works — Indian Government Schemes Portal{% endblock %}
+{% block content %}
+<section class="hero hero-small">
+  <div class="container">
+    <h1>How This Portal Works</h1>
+    <p>Step-by-step guide to finding schemes that match your profile</p>
+  </div>
+</section>
+
+<section class="content-section">
+  <div class="container narrow">
+    <ol class="steps-list">
+      <li class="step-item">
+        <span class="step-num">1</span>
+        <div>
+          <h3>Enter your profile</h3>
+          <p>On the <a href="/">Find Schemes</a> page, select your <strong>State or Union Territory</strong>, <strong>Gender</strong>, <strong>Category</strong> (e.g. Farmer, Women, Student, General), and <strong>Area</strong> (Urban or Rural). You can also choose to include or exclude Central government schemes.</p>
+        </div>
+      </li>
+      <li class="step-item">
+        <span class="step-num">2</span>
+        <div>
+          <h3>Get matched schemes</h3>
+          <p>The system filters schemes from our database and ranks them by relevance to your profile. Only schemes that match your state (and Central schemes if enabled) and your category are shown.</p>
+        </div>
+      </li>
+      <li class="step-item">
+        <span class="step-num">3</span>
+        <div>
+          <h3>View details</h3>
+          <p>Click any scheme in the list to see an <strong>AI-generated summary</strong> and key information. Links to <strong>Search on Google</strong> and <strong>Official site</strong> (when available) help you verify eligibility and apply.</p>
+        </div>
+      </li>
+      <li class="step-item">
+        <span class="step-num">4</span>
+        <div>
+          <h3>Browse the full list</h3>
+          <p>Use <a href="/new-schemes">List of Schemes</a> to see the complete list of Central government schemes (sourced from Wikipedia). Each entry shows type (CS/CSS), ministry, year, sector, and summary.</p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="content-block">
+      <h2>Data sources</h2>
+      <p>Scheme data comes from a curated dataset (state-wise documents) and from the <a href="https://en.wikipedia.org/wiki/List_of_schemes_of_the_government_of_India" target="_blank" rel="noopener">Wikipedia list of government schemes</a>. Summaries may be enhanced using AI. Always confirm eligibility and application process on official government websites.</p>
+    </div>
+
+    <p class="back-link"><a href="/">← Back to Find Schemes</a></p>
+  </div>
+</section>
+{% endblock %}
