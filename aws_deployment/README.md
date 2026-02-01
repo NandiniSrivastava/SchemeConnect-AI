@@ -54,8 +54,8 @@ sudo apt install -y python3 python3-pip
 
 ```bash
 cd /home/ec2-user
-git clone <YOUR_REPO_URL> Indian_Gov_Schemes
-cd Indian_Gov_Schemes
+git clone <YOUR_REPO_URL> Indian-Government-Schemes
+cd Indian-Government-Schemes
 ```
 
 **Option B — Upload with SCP/rsync**
@@ -63,13 +63,13 @@ cd Indian_Gov_Schemes
 From your machine:
 
 ```bash
-rsync -avz -e "ssh -i your-key.pem" --exclude venv --exclude __pycache__ --exclude .git ./ ec2-user@<EC2_IP>:/home/ec2-user/Indian_Gov_Schemes/
+rsync -avz -e "ssh -i your-key.pem" --exclude venv --exclude __pycache__ --exclude .git ./ ec2-user@<EC2_IP>:/home/ec2-user/Indian-Government-Schemes/
 ```
 
 Then on EC2:
 
 ```bash
-cd /home/ec2-user/Indian_Gov_Schemes
+cd /home/ec2-user/Indian-Government-Schemes
 ```
 
 ---
@@ -77,7 +77,7 @@ cd /home/ec2-user/Indian_Gov_Schemes
 ## 4. Install Python dependencies
 
 ```bash
-cd /home/ec2-user/Indian_Gov_Schemes
+cd /home/ec2-user/Indian-Government-Schemes
 pip3 install --upgrade pip
 pip3 install -r requirenments.txt
 ```
@@ -131,10 +131,10 @@ In another terminal (or from your browser): `http://<EC2_PUBLIC_IP>:8000`. Stop 
 
 ## 8. Install and enable the systemd service
 
-**Copy the service file** (adjust paths if your app is not under `/home/ec2-user/Indian_Gov_Schemes`):
+**Copy the service file** (adjust paths if your app is not under `/home/ec2-user/Indian-Government-Schemes`):
 
 ```bash
-sudo cp /home/ec2-user/Indian_Gov_Schemes/aws_deployment/indian-gov-schemes.service /etc/systemd/system/
+sudo cp /home/ec2-user/Indian-Government-Schemes/aws_deployment/indian-gov-schemes.service /etc/systemd/system/
 ```
 
 If your **user** or **path** is different, edit the service file:
@@ -164,7 +164,7 @@ sudo systemctl status indian-gov-schemes
 After pulling new code or changing config:
 
 ```bash
-cd /home/ec2-user/Indian_Gov_Schemes
+cd /home/ec2-user/Indian-Government-Schemes
 bash aws_deployment/deploy.sh
 ```
 
@@ -172,7 +172,26 @@ This installs dependencies, ensures metadata, copies the service file, and resta
 
 ---
 
-## 10. Useful commands
+## 10. Troubleshooting
+
+**"Failed to locate executable gunicorn: No such file or directory" (status=203/EXEC)**  
+The service must run Gunicorn via Python, not the `gunicorn` script. Fix on EC2:
+
+```bash
+sudo sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/python3 -m gunicorn -c gunicorn.py app:app|' /etc/systemd/system/indian-gov-schemes.service
+sudo systemctl daemon-reload
+sudo systemctl restart indian-gov-schemes
+sudo systemctl status indian-gov-schemes
+```
+
+Or edit by hand: `sudo nano /etc/systemd/system/indian-gov-schemes.service` and set  
+`ExecStart=/usr/bin/python3 -m gunicorn -c gunicorn.py app:app`
+
+If `python3` is elsewhere (e.g. `/usr/bin/python3.7`), use that path in `ExecStart`.
+
+---
+
+## 11. Useful commands
 
 | Task | Command |
 |------|---------|
@@ -184,7 +203,7 @@ This installs dependencies, ensures metadata, copies the service file, and resta
 
 ---
 
-## 11. Optional: Nginx reverse proxy (port 80)
+## 12. Optional: Nginx reverse proxy (port 80)
 
 To serve on port 80 and optionally add HTTPS later:
 
@@ -232,7 +251,7 @@ Open **port 80** in the EC2 security group and use `http://<EC2_IP>`.
 
 ---
 
-## 12. Port summary
+## 13. Port summary
 
 | Mode | Port | URL |
 |------|------|-----|

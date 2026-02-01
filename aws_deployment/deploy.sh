@@ -1,9 +1,9 @@
 #!/bin/bash
-# deploy.sh — Run on EC2 after code is in /home/ec2-user/Indian_Gov_Schemes
-# Usage: cd /home/ec2-user/Indian_Gov_Schemes && bash aws_deployment/deploy.sh
+# deploy.sh — Run on EC2 after code is in /home/ec2-user/Indian-Government-Schemes
+# Usage: cd /home/ec2-user/Indian-Government-Schemes && bash aws_deployment/deploy.sh
 
 set -e
-APP_DIR="${APP_DIR:-/home/ec2-user/Indian_Gov_Schemes}"
+APP_DIR="${APP_DIR:-/home/ec2-user/Indian-Government-Schemes}"
 cd "$APP_DIR"
 
 echo "[1/4] Installing/updating dependencies..."

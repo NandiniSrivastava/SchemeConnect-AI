@@ -6,9 +6,9 @@ After=network.target
 Type=simple
 User=ec2-user
 Group=ec2-user
-WorkingDirectory=/home/ec2-user/Indian_Gov_Schemes
+WorkingDirectory=/home/ec2-user/Indian-Government-Schemes
 Environment="PATH=/usr/local/bin:/usr/bin:/home/ec2-user/.local/bin"
-ExecStart=gunicorn -c gunicorn.py app:app
+ExecStart=/usr/bin/python3 -m gunicorn -c gunicorn.py app:app
 ExecReload=/bin/kill -s HUP $MAINPID
 KillMode=mixed
 TimeoutStopSec=5
