@@ -1,12 +1,6 @@
-# Indian Government Schemes — Flask App
+# SchemeConnect AI — Flask App
 
 Predict applicable Indian government schemes by profile (state, gender, category, urban/rural, and whether to include central schemes). Uses a trained model + dataset, with ChatGPT for scheme details and rectification. **UPES Major Project** — Government of India–style portal with tricolor theme and official branding.
-
-**Documentation:** See the **[documents/user_guides/](documents/user_guides/)** folder for four guides:
-- **[How to train the dataset](documents/user_guides/01-how-to-train-the-dataset.md)**
-- **[How to run the project](documents/user_guides/02-how-to-run-the-project.md)**
-- **[How we built this project](documents/user_guides/03-how-we-built-this-project.md)** (includes [datasource reference](https://www.kaggle.com/code/arbazdevhive/iitdelhi/notebook))
-- **[About the model we use](documents/user_guides/04-about-the-model.md)** (TF-IDF + cosine similarity, not Random Forest)
 
 ## Setup
 
